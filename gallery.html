@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRISM — Image Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: rgba(255,255,255,0.07);
+    --accent: #e8ff47;
+    --accent2: #ff6b6b;
+    --accent3: #47d7ff;
+    --text: #f0ede6;
+    --muted: #6b6b7a;
+    --card-radius: 12px;
+    --transition: 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.6;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 48px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; letter-spacing: 0.12em;
+    color: var(--accent);
+    text-shadow: 0 0 40px rgba(232,255,71,0.3);
+  }
+
+  .logo span { color: var(--text); }
+
+  .tagline {
+    font-size: 0.72rem; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 80px 48px 48px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  .hero-label {
+    font-size: 0.7rem; letter-spacing: 0.3em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 9vw, 7rem);
+    line-height: 0.92; letter-spacing: 0.04em;
+    color: var(--text);
+  }
+
+  .hero-title em {
+    font-style: normal; color: var(--accent);
+    text-shadow: 0 0 60px rgba(232,255,71,0.25);
+  }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 32px 48px 24px;
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-size: 0.7rem; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--muted);
+    margin-right: 8px;
+  }
+
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 18px;
+    border-radius: 100px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem; letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative; overflow: hidden;
+  }
+
+  .filter-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--accent);
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.23,1,0.32,1);
+    z-index: 0;
+  }
+
+  .filter-btn span { position: relative; z-index: 1; }
+
+  .filter-btn:hover { border-color: var(--accent); color: var(--bg); }
+  .filter-btn:hover::before { transform: translateY(0); }
+
+  .filter-btn.active {
+    background: var(--accent); border-color: var(--accent);
+    color: var(--bg); font-weight: 600;
+  }
+
+  .filter-btn.active::before { transform: translateY(0); }
+
+  /* ── CSS FILTER CONTROLS ── */
+  .css-filters {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 48px 32px;
+    flex-wrap: wrap;
+  }
+
+  .css-filter-label {
+    font-size: 0.7rem; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--muted);
+    margin-right: 8px;
+  }
+
+  .fx-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .fx-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+  .fx-btn.active { border-color: var(--accent3); color: var(--bg); background: var(--accent3); }
+
+  /* ── GALLERY GRID ── */
+  .gallery-wrap { padding: 0 48px 80px; }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .gallery-item {
+    position: relative;
+    border-radius: var(--card-radius);
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: transform var(--transition), box-shadow var(--transition), opacity 0.4s ease;
+    aspect-ratio: 4/3;
+  }
+
+  .gallery-item.hidden {
+    display: none;
+  }
+
+  .gallery-item.fade-in {
+    animation: fadeIn 0.5s ease forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .gallery-item:hover {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(232,255,71,0.15);
+    z-index: 2;
+  }
+
+  .gallery-item img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--transition), filter 0.4s ease;
+  }
+
+  .gallery-item:hover img { transform: scale(1.08); }
+
+  /* CSS filter classes applied globally */
+  .fx-grayscale img  { filter: grayscale(100%); }
+  .fx-sepia img      { filter: sepia(80%); }
+  .fx-cool img       { filter: hue-rotate(200deg) saturate(1.4); }
+  .fx-warm img       { filter: sepia(30%) saturate(1.6) brightness(1.05); }
+  .fx-contrast img   { filter: contrast(1.5) brightness(0.9); }
+
+  /* overlay */
+  .gallery-item-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(160deg, transparent 40%, rgba(0,0,0,0.85) 100%);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 20px;
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+
+  .gallery-item:hover .gallery-item-overlay { opacity: 1; }
+
+  .item-title {
+    font-size: 0.95rem; font-weight: 600;
+    color: #fff; margin-bottom: 4px;
+  }
+
+  .item-category {
+    font-size: 0.68rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--accent);
+  }
+
+  .item-expand {
+    position: absolute; top: 14px; right: 14px;
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(8px);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    color: #fff; font-size: 1rem;
+  }
+
+  .gallery-item:hover .item-expand {
+    opacity: 1; transform: scale(1);
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    display: none;
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--muted);
+    grid-column: 1 / -1;
+  }
+  .empty-state.visible { display: block; }
+  .empty-state p { font-size: 1.1rem; }
+
+  /* ── LIGHTBOX ── */
+  .lightbox {
+    position: fixed; inset: 0;
+    z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  .lightbox.open { opacity: 1; pointer-events: all; }
+
+  .lb-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.92);
+    backdrop-filter: blur(16px);
+    cursor: pointer;
+  }
+
+  .lb-content {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    align-items: center;
+    max-width: min(90vw, 900px);
+    width: 100%;
+    transform: scale(0.94);
+    transition: transform 0.4s cubic-bezier(0.23,1,0.32,1);
+  }
+
+  .lightbox.open .lb-content { transform: scale(1); }
+
+  .lb-image-wrap {
+    position: relative;
+    width: 100%; border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.06);
+    background: var(--surface);
+    aspect-ratio: 16/9;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .lb-image-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.4s ease;
+  }
+
+  .lb-info {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 4px 0;
+    gap: 16px;
+  }
+
+  .lb-meta { display: flex; flex-direction: column; gap: 4px; }
+
+  .lb-title {
+    font-size: 1.1rem; font-weight: 600; color: var(--text);
+  }
+
+  .lb-cat {
+    font-size: 0.68rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--accent);
+  }
+
+  .lb-counter {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; letter-spacing: 0.08em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .lb-counter span { color: var(--text); }
+
+  /* nav buttons */
+  .lb-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 48px; height: 48px;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 50%;
+    color: #fff; font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s ease;
+    z-index: 2;
+  }
+
+  .lb-btn:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+  .lb-prev { left: -64px; }
+  .lb-next { right: -64px; }
+
+  .lb-close {
+    position: absolute; top: -16px; right: -16px;
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 50%;
+    color: #fff; font-size: 1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s ease;
+    z-index: 3;
+  }
+
+  .lb-close:hover { background: var(--accent2); border-color: var(--accent2); }
+
+  /* thumbnail strip */
+  .lb-thumbs {
+    display: flex; gap: 8px; margin-top: 16px;
+    flex-wrap: wrap; justify-content: center;
+    max-width: 100%;
+  }
+
+  .lb-thumb {
+    width: 52px; height: 40px;
+    border-radius: 6px; overflow: hidden;
+    cursor: pointer;
+    opacity: 0.45;
+    border: 2px solid transparent;
+    transition: all 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  .lb-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .lb-thumb:hover { opacity: 0.8; }
+  .lb-thumb.active { opacity: 1; border-color: var(--accent); }
+
+  /* ── COUNT BADGE ── */
+  .count-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    background: rgba(232,255,71,0.12);
+    color: var(--accent);
+    border-radius: 100px;
+    padding: 2px 8px;
+    margin-left: 6px;
+    vertical-align: middle;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 40px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.78rem; letter-spacing: 0.1em;
+  }
+
+  footer span { color: var(--accent); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    header { padding: 20px 24px; }
+    .hero { padding: 48px 24px 32px; }
+    .filter-bar, .css-filters { padding: 20px 24px 16px; }
+    .gallery-wrap { padding: 0 24px 60px; }
+    .lb-prev { left: 8px; }
+    .lb-next { right: 8px; }
+    .lb-close { top: -12px; right: 4px; }
+  }
+
+  @media (max-width: 600px) {
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .hero-title { font-size: 3rem; }
+    .lb-thumbs { display: none; }
+    .lb-image-wrap { aspect-ratio: 4/3; }
+    .tagline { display: none; }
+  }
+
+  @media (max-width: 380px) {
+    .gallery-grid { grid-template-columns: 1fr; }
+  }
+
+  /* slide animation */
+  @keyframes slideLeft  { from { opacity:0; transform: translateX(40px); } to { opacity:1; transform: translateX(0); } }
+  @keyframes slideRight { from { opacity:0; transform: translateX(-40px); } to { opacity:1; transform: translateX(0); } }
+  .slide-in-left  { animation: slideLeft  0.35s cubic-bezier(0.23,1,0.32,1) forwards; }
+  .slide-in-right { animation: slideRight 0.35s cubic-bezier(0.23,1,0.32,1) forwards; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">PRISM<span>.</span></div>
+  <div class="tagline">Visual Gallery / 2025 Edition</div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <p class="hero-label">Curated Collection</p>
+  <h1 class="hero-title">Explore The<br><em>Gallery</em></h1>
+</section>
+
+<!-- CATEGORY FILTERS -->
+<div class="filter-bar">
+  <span class="filter-label">Filter :</span>
+  <button class="filter-btn active" data-filter="all"><span>All <span class="count-badge" id="count-all">0</span></span></button>
+  <button class="filter-btn" data-filter="nature"><span>Nature <span class="count-badge" id="count-nature">0</span></span></button>
+  <button class="filter-btn" data-filter="architecture"><span>Architecture <span class="count-badge" id="count-architecture">0</span></span></button>
+  <button class="filter-btn" data-filter="abstract"><span>Abstract <span class="count-badge" id="count-abstract">0</span></span></button>
+  <button class="filter-btn" data-filter="urban"><span>Urban <span class="count-badge" id="count-urban">0</span></span></button>
+  <button class="filter-btn" data-filter="minimal"><span>Minimal <span class="count-badge" id="count-minimal">0</span></span></button>
+</div>
+
+<!-- CSS FILTER FX -->
+<div class="css-filters">
+  <span class="css-filter-label">Image FX :</span>
+  <button class="fx-btn active" data-fx="none">None</button>
+  <button class="fx-btn" data-fx="fx-grayscale">Grayscale</button>
+  <button class="fx-btn" data-fx="fx-sepia">Sepia</button>
+  <button class="fx-btn" data-fx="fx-cool">Cool</button>
+  <button class="fx-btn" data-fx="fx-warm">Warm</button>
+  <button class="fx-btn" data-fx="fx-contrast">High Contrast</button>
+</div>
+
+<!-- GALLERY -->
+<div class="gallery-wrap">
+  <div class="gallery-grid" id="gallery">
+    <div class="empty-state" id="emptyState"><p>No images found in this category.</p></div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <div class="lb-backdrop" id="lbBackdrop"></div>
+  <div class="lb-content">
+    <button class="lb-close" id="lbClose">✕</button>
+    <div class="lb-image-wrap">
+      <img id="lbImg" src="" alt="">
+      <button class="lb-btn lb-prev" id="lbPrev">&#8592;</button>
+      <button class="lb-btn lb-next" id="lbNext">&#8594;</button>
+    </div>
+    <div class="lb-info">
+      <div class="lb-meta">
+        <div class="lb-title" id="lbTitle"></div>
+        <div class="lb-cat" id="lbCat"></div>
+      </div>
+      <div class="lb-counter"><span id="lbCurrent">1</span> / <span id="lbTotal">1</span></div>
+    </div>
+    <div class="lb-thumbs" id="lbThumbs"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>Crafted with precision — <span>PRISM Gallery</span> &copy; 2025</footer>
+
+<script>
+// ── DATA ──
+const images = [
+  { src: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=800&q=80', title: 'Mountain Sunrise', category: 'nature' },
+  { src: 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=800&q=80', title: 'City at Dusk', category: 'urban' },
+  { src: 'https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=80', title: 'Glass Towers', category: 'architecture' },
+  { src: 'https://images.unsplash.com/photo-1501854140801-50d01698950b?w=800&q=80', title: 'Forest Mist', category: 'nature' },
+  { src: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=80', title: 'Abstract Flow', category: 'abstract' },
+  { src: 'https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=800&q=80', title: 'Lakeside Calm', category: 'nature' },
+  { src: 'https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=80', title: 'Urban Grid', category: 'urban' },
+  { src: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&q=80', title: 'Steel & Glass', category: 'architecture' },
+  { src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80', title: 'Alpine Peaks', category: 'nature' },
+  { src: 'https://images.unsplash.com/photo-1560184897-ae75f418493e?w=800&q=80', title: 'Void & Light', category: 'minimal' },
+  { src: 'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?w=800&q=80', title: 'Color Burst', category: 'abstract' },
+  { src: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=800&q=80', title: 'Night Skyline', category: 'urban' },
+  { src: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=800&q=80', title: 'Desert Road', category: 'minimal' },
+  { src: 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=800&q=80', title: 'Geometric Form', category: 'architecture' },
+  { src: 'https://images.unsplash.com/photo-1462275646964-a0e3386b89fa?w=800&q=80', title: 'Spectral Drift', category: 'abstract' },
+  { src: 'https://images.unsplash.com/photo-1504701954957-2010ec3bcec1?w=800&q=80', title: 'Lone Tree', category: 'minimal' },
+];
+
+// ── STATE ──
+let activeFilter = 'all';
+let activeFx = 'none';
+let currentIndex = 0;
+let filteredImages = [...images];
+
+// ── BUILD GALLERY ──
+function buildGallery() {
+  const grid = document.getElementById('gallery');
+  // clear items (keep empty state)
+  Array.from(grid.querySelectorAll('.gallery-item')).forEach(el => el.remove());
+
+  filteredImages = activeFilter === 'all'
+    ? [...images]
+    : images.filter(img => img.category === activeFilter);
+
+  const empty = document.getElementById('emptyState');
+  if (filteredImages.length === 0) { empty.classList.add('visible'); return; }
+  empty.classList.remove('visible');
+
+  filteredImages.forEach((img, i) => {
+    const item = document.createElement('div');
+    item.className = `gallery-item fade-in`;
+    item.style.animationDelay = `${i * 0.045}s`;
+    item.dataset.index = i;
+    item.innerHTML = `
+      <img src="${img.src}" alt="${img.title}" loading="lazy">
+      <div class="gallery-item-overlay">
+        <div class="item-title">${img.title}</div>
+        <div class="item-category">${img.category}</div>
+      </div>
+      <div class="item-expand">⤢</div>
+    `;
+    item.addEventListener('click', () => openLightbox(i));
+    grid.appendChild(item);
+  });
+
+  applyFx();
+  updateCounts();
+}
+
+// ── COUNT BADGES ──
+function updateCounts() {
+  const categories = ['all','nature','architecture','abstract','urban','minimal'];
+  categories.forEach(cat => {
+    const el = document.getElementById(`count-${cat}`);
+    if (el) {
+      const count = cat === 'all' ? images.length : images.filter(i => i.category === cat).length;
+      el.textContent = count;
+    }
+  });
+}
+
+// ── APPLY CSS FX ──
+function applyFx() {
+  const items = document.querySelectorAll('.gallery-item');
+  const fxClasses = ['fx-grayscale','fx-sepia','fx-cool','fx-warm','fx-contrast'];
+  items.forEach(item => {
+    fxClasses.forEach(c => item.classList.remove(c));
+    if (activeFx !== 'none') item.classList.add(activeFx);
+  });
+  // also apply to lightbox
+  const lbImg = document.getElementById('lbImg');
+  fxClasses.forEach(c => lbImg.classList.remove(c));
+  if (activeFx !== 'none') lbImg.classList.add(activeFx);
+}
+
+// ── FILTER BUTTONS ──
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    buildGallery();
+  });
+});
+
+// ── FX BUTTONS ──
+document.querySelectorAll('.fx-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.fx-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFx = btn.dataset.fx;
+    applyFx();
+  });
+});
+
+// ── LIGHTBOX ──
+const lightbox = document.getElementById('lightbox');
+const lbImg    = document.getElementById('lbImg');
+const lbTitle  = document.getElementById('lbTitle');
+const lbCat    = document.getElementById('lbCat');
+const lbCurrent= document.getElementById('lbCurrent');
+const lbTotal  = document.getElementById('lbTotal');
+const lbThumbs = document.getElementById('lbThumbs');
+
+function openLightbox(index, direction = null) {
+  currentIndex = index;
+  const img = filteredImages[index];
+  if (!img) return;
+
+  if (direction) {
+    lbImg.classList.remove('slide-in-left','slide-in-right');
+    void lbImg.offsetWidth;
+    lbImg.classList.add(direction === 'next' ? 'slide-in-left' : 'slide-in-right');
+  }
+
+  lbImg.src = img.src;
+  lbImg.alt = img.title;
+  lbTitle.textContent = img.title;
+  lbCat.textContent = img.category;
+  lbCurrent.textContent = index + 1;
+  lbTotal.textContent = filteredImages.length;
+
+  // build thumbs
+  lbThumbs.innerHTML = '';
+  filteredImages.forEach((t, i) => {
+    const th = document.createElement('div');
+    th.className = `lb-thumb ${i === index ? 'active' : ''}`;
+    th.innerHTML = `<img src="${t.src}" alt="${t.title}" loading="lazy">`;
+    th.addEventListener('click', () => {
+      const dir = i > currentIndex ? 'next' : 'prev';
+      openLightbox(i, dir);
+    });
+    lbThumbs.appendChild(th);
+  });
+
+  // scroll active thumb into view
+  const activeThumb = lbThumbs.children[index];
+  if (activeThumb) activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+
+  applyFx();
+  lightbox.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function navigate(dir) {
+  const total = filteredImages.length;
+  currentIndex = (currentIndex + dir + total) % total;
+  openLightbox(currentIndex, dir > 0 ? 'next' : 'prev');
+}
+
+document.getElementById('lbClose').addEventListener('click', closeLightbox);
+document.getElementById('lbBackdrop').addEventListener('click', closeLightbox);
+document.getElementById('lbPrev').addEventListener('click', () => navigate(-1));
+document.getElementById('lbNext').addEventListener('click', () => navigate(1));
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (!lightbox.classList.contains('open')) return;
+  if (e.key === 'ArrowRight') navigate(1);
+  if (e.key === 'ArrowLeft')  navigate(-1);
+  if (e.key === 'Escape')     closeLightbox();
+});
+
+// Touch / swipe
+let touchStartX = 0;
+lightbox.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+lightbox.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) navigate(dx < 0 ? 1 : -1);
+});
+
+// ── INIT ──
+buildGallery();
+</script>
+</body>
+</html>
